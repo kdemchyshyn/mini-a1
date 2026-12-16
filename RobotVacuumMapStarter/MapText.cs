@@ -68,7 +68,7 @@ public static class MapText
         foreach (var dust in map.Dust) canvas[dust.Y, dust.X] = '*';
         foreach (var pet in map.Pets)
             canvas[pet.Position.Y, pet.Position.X] = pet.Kind == PetKind.Cat ? 'c' : 'd';
-        canvas[map.RobotStart.Y, map.RobotStart.X] = 'R';
+        canvas[map.RobotPosition.Y, map.RobotPosition.X] = 'R';
 
         var result = new StringBuilder();
         for (var y = 0; y < map.Height; y++)

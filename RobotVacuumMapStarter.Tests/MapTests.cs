@@ -12,7 +12,7 @@ public sealed class MapGeneratorTests
     public void EveryWalkableTileIsReachableFromTheRobot(int seed)
     {
         var map = new MapGenerator().Generate(seed);
-        var reachable = Reachable(map, map.RobotStart);
+        var reachable = Reachable(map, map.RobotPosition);
 
         for (var y = 0; y < map.Height; y++)
             for (var x = 0; x < map.Width; x++)
@@ -25,7 +25,7 @@ public sealed class MapGeneratorTests
     public void StartingPositionsDoNotOverlap(int seed)
     {
         var map = new MapGenerator().Generate(seed);
-        var characters = map.Pets.Select(p => p.Position).Append(map.RobotStart).ToArray();
+        var characters = map.Pets.Select(p => p.Position).Append(map.RobotPosition).ToArray();
 
         Assert.Equal(characters.Length, characters.Distinct().Count());
         Assert.NotEmpty(map.Dust);
@@ -71,7 +71,7 @@ public sealed class MapTextTests
 
         Assert.Equal(10, map.Width);
         Assert.Equal(6, map.Height);
-        Assert.Equal(new Position(1, 1), map.RobotStart);
+        Assert.Equal(new Position(1, 1), map.RobotPosition);
         Assert.Equal(Tile.Charger, map[1, 4]);
         Assert.Equal([new Position(8, 1), new Position(1, 2), new Position(3, 4)], map.Dust);
         Assert.Equal([new PetSpawn(PetKind.Cat, new Position(3, 2)), new PetSpawn(PetKind.Dog, new Position(6, 4))],

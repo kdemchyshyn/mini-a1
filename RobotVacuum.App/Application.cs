@@ -1,0 +1,105 @@
+using RobotVacuum.Model;
+using RobotVacuumMapStarter;
+
+namespace RobotVacuum.App;
+
+public sealed class Application
+{
+    private GameMode? game;
+
+    private readonly Dictionary<string, Direction> dirMapping = new()
+    {
+        ["up"] = Direction.Up,
+        ["down"] = Direction.Down,
+        ["left"] = Direction.Left,
+        ["right"] = Direction.Right,
+    };
+
+    public void Run()
+    {
+        Console.WriteLine("Commands: start <seed>, move <up|down|left|right>, clean, wait, exit");
+
+        while (true)
+        {
+            Console.Write("> ");
+            var line = Console.ReadLine();
+            if (line is null) return;
+
+            var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) continue;
+
+            var command = parts[0].ToLowerInvariant();
+            if (command == "exit") return;
+
+            if (command == "start")
+            {
+                Start(parts);
+                continue;
+            }
+
+            if (game is null)
+            {
+                Console.WriteLine("No game running. Use: start <seed>");
+                continue;
+            }
+
+            bool? succeeded = command switch
+            {
+                "move" => Move(parts),
+                "clean" => game.Clean(),
+                "wait" => game.Wait(),
+                _ => null,
+            };
+
+            if (succeeded is null)
+            {
+                Console.WriteLine("Unknown command.");
+                continue;
+            }
+
+            // A failed action already explained itself; keep that text on screen.
+            if (succeeded == false) continue;
+
+            AfterRobotAction();
+        }
+    }
+
+    private void Start(string[] parts)
+    {
+        if (parts.Length != 2 || !int.TryParse(parts[1], out var seed))
+        {
+            Console.WriteLine("Usage: start <seed>");
+            return;
+        }
+
+        game = new GameMode(new MapGenerator().Generate(seed));
+        game.RenderInformation();
+    }
+
+    private bool? Move(string[] parts)
+    {
+        if (parts.Length != 2 || !dirMapping.TryGetValue(parts[1].ToLowerInvariant(), out var direction))
+        {
+            Console.WriteLine("Usage: move <up|down|left|right>");
+            return false;
+        }
+
+        return game!.MoveRobot(direction);
+    }
+
+    private void AfterRobotAction()
+    {
+        if (game!.UpdateGameState() == GameState.InProcess && !game.IsRobotTurn())
+            game.EnemiesTurn();
+
+        game.RenderInformation();
+
+        var state = game.UpdateGameState();
+        if (state == GameState.InProcess) return;
+
+        Console.WriteLine(state == GameState.Victory
+            ? "All the dust is gone. You won!"
+            : "The battery is dead and dust is left. You lost.");
+        game = null;
+    }
+}
