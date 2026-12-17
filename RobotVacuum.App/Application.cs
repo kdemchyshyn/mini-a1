@@ -26,7 +26,14 @@ public sealed class Application
 
     public void Run()
     {
-        Console.WriteLine("Commands: start [seed], move <up|down|left|right>, clean, wait, exit");
+        Console.WriteLine("Commands:\n"+
+                          " - start [seed]\n"+
+                          " - move <up|down|left|right>\n"+
+                          " - clean\n"+
+                          " - wait\n"+
+                          " - save <path>\n"+
+                          " - load <path>\n"+
+                          " - exit");
 
         while (true)
         {
@@ -46,9 +53,21 @@ public sealed class Application
                 continue;
             }
 
+            if (command == "load")
+            {
+                Load(parts);
+                continue;
+            }
+
             if (game is null)
             {
                 Console.WriteLine("No game running. Use: start [seed]");
+                continue;
+            }
+
+            if (command == "save")
+            {
+                Save(parts);
                 continue;
             }
 
@@ -85,6 +104,37 @@ public sealed class Application
         }
         
         game = new GameMode(new MapGenerator().Generate(seed));
+        if (!Console.IsOutputRedirected) Console.Clear();
+        game.RenderInformation();
+    }
+
+    private void Save(string[] parts)
+    {
+        if (parts.Length != 2)
+        {
+            Console.WriteLine("Usage: save <path>");
+            return;
+        }
+
+        Console.WriteLine(saver.Save(parts[1], game!) ? "Game saved." : "Save failed.");
+    }
+
+    private void Load(string[] parts)
+    {
+        if (parts.Length != 2)
+        {
+            Console.WriteLine("Usage: load <path>");
+            return;
+        }
+
+        var loaded = loader.Load(parts[1]);
+        if (loaded is null)
+        {
+            Console.WriteLine("Load failed.");
+            return;
+        }
+
+        game = loaded;
         if (!Console.IsOutputRedirected) Console.Clear();
         game.RenderInformation();
     }

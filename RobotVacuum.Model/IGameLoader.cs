@@ -2,5 +2,5 @@ namespace RobotVacuum.Model;
 
 public interface IGameLoader
 {
-    GameMode Load(string path);
+    GameMode? Load(string path);
 }

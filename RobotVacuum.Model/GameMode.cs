@@ -7,8 +7,8 @@ public enum GameState { InProcess, Victory, Defeat }
 public sealed class GameMode
 {
     private GameState state;
-    private readonly APCounter apCnt = new(2);
-    private readonly TurnCounter turnCnt = new(1);
+    private readonly APCounter apCnt;
+    private readonly TurnCounter turnCnt;
 
     private readonly Robot robot;
     private readonly List<IPet> pets = new();
@@ -16,6 +16,8 @@ public sealed class GameMode
 
     public GameMode(Map map)
     {
+        apCnt =  new APCounter(2);
+        turnCnt = new TurnCounter(1);
         this.map = map;
         robot = new Robot(map.RobotPosition, 20);
         foreach (var spawn in map.Pets)
@@ -24,7 +26,18 @@ public sealed class GameMode
     }
 
     internal GameMode(GameState state, int ap, int apMax, int turn, Map map, int battery, int maxBattery)
-        => throw new NotImplementedException();
+        : this(map)
+    {
+        this.state = state;
+
+        apCnt = new APCounter(apMax);
+        while (apCnt.Value > ap) apCnt.Decrement();
+
+        turnCnt = new TurnCounter(turn);
+
+        robot = new Robot(map.RobotPosition, maxBattery);
+        robot.ReceiveDamage(maxBattery - battery);
+    }
 
     public bool MoveRobot(Direction direction)
     {
@@ -97,5 +110,10 @@ public sealed class GameMode
         return state;
     }
 
-    public GameSnapshot Save() => throw new NotImplementedException();
+    public GameSnapshot Save()
+    {
+        var mapSnapshot = new MapSnapshot(map.Seed ?? 0, map.RobotPosition, map.Pets.ToList(), map.Dust.ToList());
+        return new GameSnapshot(state, turnCnt.Value, apCnt.Value, apCnt.MaxValue,
+            robot.Battery, robot.MaxBattery, mapSnapshot);
+    }
 }

@@ -61,6 +61,7 @@ public sealed class Map
     public bool ModifyDust(Position position, bool add)
     {
         if (!IsWalkable(position)) return false;
+        if (tiles[position.Y, position.X] == Tile.Charger) return false;
         if (!add) return dust.Remove(position);
         if (dust.Contains(position)) return false;
         dust.Add(position);
