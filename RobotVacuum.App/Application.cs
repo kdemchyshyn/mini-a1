@@ -15,6 +15,15 @@ public sealed class Application
         ["right"] = Direction.Right,
     };
 
+    private readonly IGameSaver saver;
+    private readonly IGameLoader loader;
+
+    public Application(IGameSaver saver, IGameLoader loader)
+    {
+        this.saver = saver;
+        this.loader = loader;
+    }
+
     public void Run()
     {
         Console.WriteLine("Commands: start [seed], move <up|down|left|right>, clean, wait, exit");

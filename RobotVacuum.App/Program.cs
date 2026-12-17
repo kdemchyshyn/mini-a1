@@ -1,3 +1,4 @@
 using RobotVacuum.App;
 
-new Application().Run();
+var saveService = new JSONSaveService();
+new Application(saveService, saveService).Run();

@@ -23,6 +23,9 @@ public sealed class GameMode
         state = GameState.InProcess;
     }
 
+    internal GameMode(GameState state, int ap, int apMax, int turn, Map map, int battery, int maxBattery)
+        => throw new NotImplementedException();
+
     public bool MoveRobot(Direction direction)
     {
         var target = robot.Pos with
@@ -93,4 +96,6 @@ public sealed class GameMode
 
         return state;
     }
+
+    public GameSnapshot Save() => throw new NotImplementedException();
 }
