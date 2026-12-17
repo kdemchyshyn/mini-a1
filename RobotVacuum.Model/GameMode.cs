@@ -75,10 +75,11 @@ public sealed class GameMode
         Console.Write(MapText.Render(map));
         Console.WriteLine(MapText.Legend);
         Console.WriteLine();
-        Console.WriteLine($"Turn: {turnCnt.Value}\t" +
-                          $"Battery: {robot.Battery}/{robot.MaxBattery}\t" +
-                          $"AP: {apCnt.Value}/{apCnt.MaxValue}\t" +
-                          $"Dust left:{map.Dust.Count}");
+        Console.WriteLine($"Turn: {turnCnt.Value}   " +
+                          $"Battery: {robot.Battery}/{robot.MaxBattery}   " +
+                          $"AP: {apCnt.Value}/{apCnt.MaxValue}   " +
+                          $"Dust left:{map.Dust.Count}   " +
+                          $"Seed: {map.Seed}");
     }
 
     public GameState UpdateGameState()

@@ -17,7 +17,7 @@ public sealed class Application
 
     public void Run()
     {
-        Console.WriteLine("Commands: start <seed>, move <up|down|left|right>, clean, wait, exit");
+        Console.WriteLine("Commands: start [seed], move <up|down|left|right>, clean, wait, exit");
 
         while (true)
         {
@@ -39,7 +39,7 @@ public sealed class Application
 
             if (game is null)
             {
-                Console.WriteLine("No game running. Use: start <seed>");
+                Console.WriteLine("No game running. Use: start [seed]");
                 continue;
             }
 
@@ -66,12 +66,15 @@ public sealed class Application
 
     private void Start(string[] parts)
     {
-        if (parts.Length != 2 || !int.TryParse(parts[1], out var seed))
+        int seed;
+        if (parts.Length == 1)
+            seed = Environment.TickCount;
+        else if (parts.Length != 2 || !int.TryParse(parts[1], out seed))
         {
-            Console.WriteLine("Usage: start <seed>");
+            Console.WriteLine("Usage: start [seed]");
             return;
         }
-
+        
         game = new GameMode(new MapGenerator().Generate(seed));
         if (!Console.IsOutputRedirected) Console.Clear();
         game.RenderInformation();
