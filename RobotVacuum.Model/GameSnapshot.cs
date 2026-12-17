@@ -1,3 +1,5 @@
+using RobotVacuumMapStarter;
+
 namespace RobotVacuum.Model;
 
 public sealed record GameSnapshot(
@@ -7,4 +9,4 @@ public sealed record GameSnapshot(
     int APMax,
     int Battery,
     int BatteryMax,
-    MapSnapshot Map);
+    Map Map);

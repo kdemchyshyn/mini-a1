@@ -18,13 +18,6 @@ public sealed class Cat : IPet
 
     public bool MakeTurn(Robot robot, Map map)
     {
-        if (map.Seed == null)
-        {
-            Console.Error.WriteLine($"Cat failed to make a turn: Map has no seed");
-            return false;
-        }
-
-        var seed = (int)map.Seed;
         var available = Pos.Neighbours()
             .Where(map.IsWalkable)
             .Where(p => p != robot.Pos && map.Pets.All(pet => pet.Position != p))
@@ -51,15 +44,5 @@ public sealed class Cat : IPet
         return true;
     }
 
-    private bool LeaveDust(Map map)
-    {
-        if (map.Seed == null)
-        {
-            Console.Error.WriteLine($"Cat failed to make a turn: Map has no seed");
-            return false;
-        }
-        
-        var seed = (int)map.Seed;
-        return random.NextDouble() < DustChance;
-    }
+    private bool LeaveDust(Map map) => random.NextDouble() < DustChance;
 }

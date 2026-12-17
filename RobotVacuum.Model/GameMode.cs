@@ -110,10 +110,6 @@ public sealed class GameMode
         return state;
     }
 
-    public GameSnapshot Save()
-    {
-        var mapSnapshot = new MapSnapshot(map.Seed ?? 0, map.RobotPosition, map.Pets.ToList(), map.Dust.ToList());
-        return new GameSnapshot(state, turnCnt.Value, apCnt.Value, apCnt.MaxValue,
-            robot.Battery, robot.MaxBattery, mapSnapshot);
-    }
+    public GameSnapshot Save() =>
+        new(state, turnCnt.Value, apCnt.Value, apCnt.MaxValue, robot.Battery, robot.MaxBattery, map);
 }

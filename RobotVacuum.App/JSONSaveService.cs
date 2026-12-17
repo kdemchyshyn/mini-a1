@@ -6,12 +6,18 @@ namespace RobotVacuum.App;
 
 public sealed class JSONSaveService : IGameSaver, IGameLoader
 {
+    private sealed record SaveData(
+        GameState State, int Turn, int AP, int APMax, int Battery, int BatteryMax, MapData Map);
+
+    private sealed record MapData(
+        int? Seed, string[] Tiles, Position Robot, IReadOnlyList<PetSpawn> Pets, IReadOnlyList<Position> Dust);
+
     public bool Save(string path, GameMode game)
     {
         try
         {
             using var stream = new FileStream(path, FileMode.Create, FileAccess.Write);
-            JsonSerializer.Serialize(stream, game.Save());
+            JsonSerializer.Serialize(stream, ToData(game.Save()));
             return true;
         }
         catch (Exception e) when (IsFileOrDataError(e))
@@ -25,8 +31,8 @@ public sealed class JSONSaveService : IGameSaver, IGameLoader
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read);
-            var snapshot = JsonSerializer.Deserialize<GameSnapshot>(stream);
-            return snapshot is null ? null : Restore(snapshot);
+            var data = JsonSerializer.Deserialize<SaveData>(stream);
+            return data is null ? null : Restore(data);
         }
         catch (Exception e) when (IsFileOrDataError(e))
         {
@@ -37,10 +43,26 @@ public sealed class JSONSaveService : IGameSaver, IGameLoader
     private static bool IsFileOrDataError(Exception e) =>
         e is IOException or UnauthorizedAccessException or JsonException or InvalidDataException;
 
-    private static GameMode Restore(GameSnapshot snapshot)
+    private static SaveData ToData(GameSnapshot s)
     {
-        var saved = snapshot.Map;
-        var map = new MapGenerator().Generate(saved.Seed);
+        var map = s.Map;
+        var tiles = Enumerable.Range(0, map.Height)
+            .Select(y => string.Concat(Enumerable.Range(0, map.Width).Select(x => map[x, y] switch
+            {
+                Tile.Wall => '#',
+                Tile.Charger => 'C',
+                _ => '.',
+            })))
+            .ToArray();
+
+        return new SaveData(s.State, s.Turn, s.AP, s.APMax, s.Battery, s.BatteryMax,
+            new MapData(map.Seed, tiles, map.RobotPosition, map.Pets.ToList(), map.Dust.ToList()));
+    }
+
+    private static GameMode Restore(SaveData data)
+    {
+        var saved = data.Map;
+        var map = saved.Seed is { } seed ? new MapGenerator().Generate(seed) : MapFromTiles(saved);
 
         map.MoveRobot(saved.Robot);
 
@@ -52,7 +74,27 @@ public sealed class JSONSaveService : IGameSaver, IGameLoader
         for (var i = saved.Pets.Count - 1; i >= 0; i--)
             map.ChangePetPosition(map.Pets[i].Position, saved.Pets[i].Position);
 
-        return new GameMode(snapshot.State, snapshot.AP, snapshot.APMax, snapshot.Turn,
-            map, snapshot.Battery, snapshot.BatteryMax);
+        return new GameMode(data.State, data.AP, data.APMax, data.Turn, map, data.Battery, data.BatteryMax);
+    }
+    
+    private static Map MapFromTiles(MapData saved)
+    {
+        if (saved.Tiles.Length == 0)
+            throw new InvalidDataException("The save has no tiles.");
+
+        var tiles = new Tile[saved.Tiles.Length, saved.Tiles[0].Length];
+        for (var y = 0; y < saved.Tiles.Length; y++)
+            for (var x = 0; x < saved.Tiles[0].Length; x++)
+                tiles[y, x] = saved.Tiles[y][x] switch
+                {
+                    '#' => Tile.Wall,
+                    '.' => Tile.Floor,
+                    'C' => Tile.Charger,
+                    _ => throw new InvalidDataException($"Unknown tile '{saved.Tiles[y][x]}'."),
+                };
+
+        var inReadingOrder = saved.Pets.Select(p => p.Position).OrderBy(p => p.Y).ThenBy(p => p.X).ToList();
+        var pets = saved.Pets.Select((p, i) => p with { Position = inReadingOrder[i] });
+        return new Map(tiles, null, saved.Robot, saved.Dust, pets);
     }
 }
