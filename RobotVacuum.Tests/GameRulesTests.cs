@@ -28,7 +28,7 @@ public sealed class GameRulesTests
             #####
             """);
 
-        Assert.False(game.MoveRobot(Direction.Up));
+        Assert.IsType<ErrorEvent>(game.MoveRobot(Direction.Up));
 
         AssertNothingSpent(game);
         Assert.Equal(new Position(1, 1), game.Save().Map.RobotPosition);
@@ -43,7 +43,7 @@ public sealed class GameRulesTests
             ######
             """);
 
-        Assert.False(game.MoveRobot(Direction.Right));
+        Assert.IsType<ErrorEvent>(game.MoveRobot(Direction.Right));
 
         AssertNothingSpent(game);
     }
@@ -57,7 +57,7 @@ public sealed class GameRulesTests
             #####
             """);
 
-        Assert.False(game.Clean());
+        Assert.IsType<ErrorEvent>(game.Clean());
 
         AssertNothingSpent(game);
     }
@@ -71,7 +71,7 @@ public sealed class GameRulesTests
             #####
             """);
 
-        Assert.True(game.MoveRobot(Direction.Right));
+        Assert.Null(game.MoveRobot(Direction.Right));
 
         var s = game.Save();
         Assert.Equal(1, s.AP);

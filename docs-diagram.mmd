@@ -79,16 +79,63 @@ namespace Model {
         +static Direction Right
     }
 
+    class GameEvent:::abstractRecord {
+        <<abstract record>>
+    }
+
+    class ErrorEvent:::record {
+        <<sealed record>>
+        +string Message
+    }
+
+    class CatTurnEvent:::record {
+        <<sealed record>>
+        +PetKind Kind
+        +Position Pos
+        +bool leftDust
+    }
+
+    class DogTurnEvent:::record {
+        <<sealed record>>
+        +PetKind Kind
+        +Position Pos
+        +bool Bite
+        +int Battery
+    }
+
+    class GameInfo:::record {
+        <<sealed record>>
+        +int Turn
+        +int Battery
+        +int MaxBattery
+        +int AP
+        +int APMax
+        +int Dust
+        +int Seed
+        +Map map
+    }
+
+    class GameSnapshot:::record {
+        <<sealed record>>
+        +GameState State
+        +int Turn
+        +int AP
+        +int APMax
+        +int Battery
+        +int BatteryMax
+        +Map Map
+    }
+
     class IMovable:::iface {
         <<interface>>
         +Position Pos
-        +bool Move(Map map, Position position)
+        +GameEvent? Move(Map map, Position position)
     }
 
     class IPet:::iface {
         <<interface>>
         +PetKind Kind
-        +bool MakeTurn(Robot robot, Map map)
+        +GameEvent MakeTurn(Robot robot, Map map)
     }
 
     class Cat:::cls {
@@ -112,7 +159,7 @@ namespace Model {
         +int MaxBattery
         +int Battery
         +Robot(Position pos, int maxBattery)
-        +bool Clean(Map map)
+        +GameEvent? Clean(Map map)
         +void FinishTurn(Map map)
         +void ReceiveDamage(int damage)
         -void DecrementBattery(int amount)
@@ -129,14 +176,16 @@ namespace Model {
         -Map map
 
         +GameMode(Map map)
+        ~GameMode(GameState state, int ap, int apMax, int turn, Map map, int battery, int maxBattery)
 
-        +bool MoveRobot(Direction direction)
-        +bool Clean()
+        +GameEvent? MoveRobot(Direction direction)
+        +GameEvent? Clean()
         +bool Wait()
         +bool IsRobotTurn()
-        +void EnemiesTurn()
-        +void RenderInformation()
+        +IReadOnlyList~GameEvent~ EnemiesTurn()
+        +GameInfo RenderInformation()
         +GameState UpdateGameState()
+        +GameSnapshot Save()
     }
 
     class ICounter:::iface {
@@ -157,6 +206,16 @@ namespace Model {
         <<class>>
         +TurnCounter(int value)
     }
+
+    class IGameSaver:::iface {
+        <<interface>>
+        +bool Save(string path, GameMode game)
+    }
+
+    class IGameLoader:::iface {
+        <<interface>>
+        +GameMode? Load(string path)
+    }
 }
 
 namespace App {
@@ -164,11 +223,28 @@ namespace App {
         <<sealed class>>
         -GameMode? game
         -Dictionary~string, Direction~ dirMapping
+        -IGameSaver saver
+        -IGameLoader loader
 
+        +Application(IGameSaver saver, IGameLoader loader)
         +void Run()
         -void Start(string[] parts)
+        -bool Clean()
+        -void Save(string[] parts)
+        -void Load(string[] parts)
         -bool? Move(string[] parts)
         -void AfterRobotAction()
+        -void PrintGameInfo()
+        -void PrintEnemies(GameEvent gameEvent)
+    }
+
+    class JSONSaveService:::cls {
+        <<sealed class>>
+        +bool Save(string path, GameMode game)
+        +GameMode? Load(string path)
+        -SaveData ToData(GameSnapshot s)
+        -GameMode Restore(SaveData data)
+        -Map MapFromTiles(MapData saved)
     }
 }
 
@@ -179,18 +255,30 @@ Cat --> IPet
 Dog --> IPet
 APCounter --> ICounter
 TurnCounter --> ICounter
+ErrorEvent --> GameEvent
+CatTurnEvent --> GameEvent
+DogTurnEvent --> GameEvent
+JSONSaveService --> IGameSaver
+JSONSaveService --> IGameLoader
 
 %% Використання / залежності (..>)
 IMovable ..> Position
 IMovable ..> Map
+IMovable ..> GameEvent
 IPet ..> PetKind
 IPet ..> Map
 IPet ..> Robot
+IPet ..> GameEvent
 Cat ..> Map
+Cat ..> CatTurnEvent
+Cat ..> ErrorEvent
 Dog ..> Map
 Dog ..> Robot
+Dog ..> DogTurnEvent
+Dog ..> ErrorEvent
 Robot ..> Map
 Robot ..> Tile
+Robot ..> ErrorEvent
 PetSpawn ..> PetKind
 PetSpawn ..> Position
 Map ..> Tile
@@ -198,20 +286,35 @@ Map ..> Position
 Map ..> PetSpawn
 MapGenerator ..> Map
 MapText ..> Map
+GameInfo ..> Map
+GameSnapshot ..> GameState
+GameSnapshot ..> Map
+IGameSaver ..> GameMode
+IGameLoader ..> GameMode
 GameMode ..> GameState
 GameMode ..> Robot
 GameMode ..> IPet
 GameMode ..> Cat
 GameMode ..> Dog
 GameMode ..> Map
-GameMode ..> MapText
 GameMode ..> Direction
+GameMode ..> GameEvent
+GameMode ..> GameInfo
+GameMode ..> GameSnapshot
 GameMode ..> APCounter
 GameMode ..> TurnCounter
 Application ..> GameMode
 Application ..> GameState
 Application ..> Direction
+Application ..> GameEvent
+Application ..> GameInfo
+Application ..> IGameSaver
+Application ..> IGameLoader
 Application ..> MapGenerator
+Application ..> MapText
+JSONSaveService ..> GameMode
+JSONSaveService ..> GameSnapshot
+JSONSaveService ..> Map
 
 %% Styling
 classDef record fill:#ffcdd2,stroke:#e53935,color:#000000

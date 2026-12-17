@@ -27,9 +27,11 @@ public sealed class Cat : IPet
         
         if (available.Length == 0) return new ErrorEvent("");;
         
+        var target = available[random.Next(available.Length)];
+
         var leftDust = LeaveDust(map) && map.ModifyDust(Pos, add: true);
 
-        var moveEvent = Move(map, available[random.Next(available.Length)]);
+        var moveEvent = Move(map, target);
         if (moveEvent != null)
         {
             return moveEvent;

@@ -62,7 +62,7 @@ public sealed class JSONSaveService : IGameSaver, IGameLoader
     private static GameMode Restore(SaveData data)
     {
         var saved = data.Map;
-        var map = MapFromTiles(saved);
+        var map = saved.Seed is { } seed ? new MapGenerator().Generate(seed) : MapFromTiles(saved);
 
         map.MoveRobot(saved.Robot);
 

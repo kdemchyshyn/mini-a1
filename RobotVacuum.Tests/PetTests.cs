@@ -33,7 +33,7 @@ public sealed class PetTests
         var expectedDust = random.NextDouble() < 0.3;
 
         var cat = new Cat(CatStart, seed);
-        Assert.True(cat.MakeTurn(robot, map));
+        Assert.IsNotType<ErrorEvent>(cat.MakeTurn(robot, map));
 
         Assert.Equal(expectedTile, cat.Pos);
         Assert.Contains(new PetSpawn(PetKind.Cat, expectedTile), map.Pets);
@@ -64,7 +64,7 @@ public sealed class PetTests
             """);
         var cat = new Cat(new Position(2, 2), seed: 1);
 
-        Assert.False(cat.MakeTurn(new Robot(map.RobotPosition, 20), map));
+        Assert.IsType<ErrorEvent>(cat.MakeTurn(new Robot(map.RobotPosition, 20), map));
 
         Assert.Equal(new Position(2, 2), cat.Pos);
     }
@@ -89,8 +89,8 @@ public sealed class PetTests
         });
         var cat = new Cat(new Position(2, 2), seed);
 
-        Assert.True(cat.Move(map, charger));
-        Assert.True(cat.Move(map, new Position(2, 2)));
+        Assert.Null(cat.Move(map, charger));
+        Assert.Null(cat.Move(map, new Position(2, 2)));
 
         Assert.DoesNotContain(charger, map.Dust);
     }
@@ -110,7 +110,7 @@ public sealed class PetTests
         var robot = new Robot(map.RobotPosition, 20);
         var dog = new Dog(new Position(5, 1));
 
-        Assert.True(dog.MakeTurn(robot, map));
+        Assert.IsNotType<ErrorEvent>(dog.MakeTurn(robot, map));
 
         Assert.Equal(new Position(4, 1), dog.Pos);
         Assert.Equal(20, robot.Battery);
@@ -129,7 +129,7 @@ public sealed class PetTests
         var robot = new Robot(map.RobotPosition, 20);
         var dog = new Dog(new Position(1, 3));
 
-        Assert.True(dog.MakeTurn(robot, map));
+        Assert.IsNotType<ErrorEvent>(dog.MakeTurn(robot, map));
 
         Assert.Equal(new Position(1, 2), dog.Pos);
         Assert.Equal(17, robot.Battery);
@@ -142,7 +142,7 @@ public sealed class PetTests
         var robot = new Robot(map.RobotPosition, 20);
         var dog = new Dog(new Position(2, 1));
 
-        Assert.True(dog.MakeTurn(robot, map));
+        Assert.IsNotType<ErrorEvent>(dog.MakeTurn(robot, map));
 
         Assert.Equal(new Position(2, 1), dog.Pos);
         Assert.Equal(17, robot.Battery);
@@ -155,7 +155,7 @@ public sealed class PetTests
         var robot = new Robot(map.RobotPosition, 20);
         var dog = new Dog(new Position(3, 1));
 
-        Assert.True(dog.MakeTurn(robot, map));
+        Assert.IsNotType<ErrorEvent>(dog.MakeTurn(robot, map));
 
         Assert.Equal(new Position(2, 1), dog.Pos);
         Assert.Equal(17, robot.Battery);
