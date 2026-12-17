@@ -73,6 +73,7 @@ public sealed class Application
         }
 
         game = new GameMode(new MapGenerator().Generate(seed));
+        if (!Console.IsOutputRedirected) Console.Clear();
         game.RenderInformation();
     }
 
@@ -89,6 +90,7 @@ public sealed class Application
 
     private void AfterRobotAction()
     {
+        if (!Console.IsOutputRedirected) Console.Clear();
         if (game!.UpdateGameState() == GameState.InProcess && !game.IsRobotTurn())
             game.EnemiesTurn();
 

@@ -1,16 +1,17 @@
 namespace RobotVacuum.Model;
 
-public sealed class APCounter
+public sealed class APCounter : ICounter
 {
-    private int maxValue;
-    public int AP { get; private set; }
+    public int MaxValue { get; }
+    public int Value { get; private set; }
 
     public APCounter(int ap)
     {
-        maxValue = ap;
-        AP = maxValue;
+        MaxValue = Math.Max(ap, 0);
+        Value = MaxValue;
     }
 
-    public void Reset() => AP = maxValue;
-    public void Decrement() => AP--;
+    public void Reset() => Value = MaxValue;
+    public void Decrement() => Value--;
+    public void Increment() => Value++;
 }

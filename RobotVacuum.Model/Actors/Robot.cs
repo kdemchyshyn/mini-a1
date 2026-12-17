@@ -4,14 +4,14 @@ namespace RobotVacuum.Model;
 
 public sealed class Robot : IMovable
 {
-    private int maxBattery;
+    public int MaxBattery { get; }
     public Position Pos { get; private set; }
     public int Battery { get; private set; }
 
     public Robot(Position pos, int maxBattery)
     {
         Pos = pos;
-        this.maxBattery = maxBattery;
+        MaxBattery = maxBattery;
         Battery = maxBattery;
     }
 
@@ -62,5 +62,5 @@ public sealed class Robot : IMovable
 
     private void DecrementBattery(int amount) => Battery = Math.Max(0, Battery - amount);
 
-    private void Charging() => Battery = Math.Min(maxBattery, Battery + 5);
+    private void Charging() => Battery = Math.Min(MaxBattery, Battery + 5);
 }

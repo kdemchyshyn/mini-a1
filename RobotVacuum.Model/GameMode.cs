@@ -8,6 +8,7 @@ public sealed class GameMode
 {
     private GameState state;
     private readonly APCounter apCnt = new(2);
+    private readonly TurnCounter turnCnt = new(1);
 
     private readonly Robot robot;
     private readonly List<IPet> pets = new();
@@ -18,7 +19,7 @@ public sealed class GameMode
         this.map = map;
         robot = new Robot(map.RobotPosition, 20);
         foreach (var spawn in map.Pets)
-            pets.Add(spawn.Kind == PetKind.Cat ? new Cat(spawn.Position) : new Dog(spawn.Position));
+            pets.Add(spawn.Kind == PetKind.Cat ? new Cat(spawn.Position, (this.map.Seed ?? 0)) : new Dog(spawn.Position));
         state = GameState.InProcess;
     }
 
@@ -48,12 +49,12 @@ public sealed class GameMode
 
     public bool Wait()
     {
-        while (apCnt.AP > 0)
+        while (apCnt.Value > 0)
             apCnt.Decrement();
         return true;
     }
 
-    public bool IsRobotTurn() => apCnt.AP > 0;
+    public bool IsRobotTurn() => apCnt.Value > 0;
 
     public void EnemiesTurn()
     {
@@ -64,20 +65,20 @@ public sealed class GameMode
         }
 
         robot.FinishTurn(map);
-        apCnt.Reset();
         UpdateGameState();
+        apCnt.Reset();
+        turnCnt.Increment();
     }
 
     public void RenderInformation()
     {
-        if (!Console.IsOutputRedirected) Console.Clear();
         Console.Write(MapText.Render(map));
         Console.WriteLine(MapText.Legend);
         Console.WriteLine();
-        Console.WriteLine($"Battery: {robot.Battery}");
-        Console.WriteLine($"Actions left this turn: {apCnt.AP}");
-        Console.WriteLine($"Dust left: {map.Dust.Count}");
-        Console.WriteLine($"State: {state}");
+        Console.WriteLine($"Turn: {turnCnt.Value}\t" +
+                          $"Battery: {robot.Battery}/{robot.MaxBattery}\t" +
+                          $"AP: {apCnt.Value}/{apCnt.MaxValue}\t" +
+                          $"Dust left:{map.Dust.Count}");
     }
 
     public GameState UpdateGameState()

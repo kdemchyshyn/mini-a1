@@ -4,12 +4,17 @@ namespace RobotVacuum.Model;
 
 public sealed class Cat : IPet
 {
+    private Random random;
     private const double DustChance = 0.3;
 
     public Position Pos { get; private set; }
     public PetKind Kind => PetKind.Cat;
 
-    public Cat(Position pos) => Pos = pos;
+    public Cat(Position pos, int seed)
+    {
+        random = new Random(seed);
+        Pos = pos;
+    }
 
     public bool MakeTurn(Robot robot, Map map)
     {
@@ -27,7 +32,7 @@ public sealed class Cat : IPet
         
         if (available.Length == 0) return false;
 
-        return Move(map, available[new Random(seed).Next(available.Length)]);
+        return Move(map, available[random.Next(available.Length)]);
     }
 
     public bool Move(Map map, Position position)
@@ -55,6 +60,6 @@ public sealed class Cat : IPet
         }
         
         var seed = (int)map.Seed;
-        return new Random(seed).NextDouble() < DustChance;
+        return random.NextDouble() < DustChance;
     }
 }
