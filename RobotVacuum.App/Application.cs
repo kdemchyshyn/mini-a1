@@ -74,7 +74,7 @@ public sealed class Application
             bool? succeeded = command switch
             {
                 "move" => Move(parts),
-                "clean" => game.Clean(),
+                "clean" => Clean(),
                 "wait" => game.Wait(),
                 _ => null,
             };
@@ -85,7 +85,6 @@ public sealed class Application
                 continue;
             }
 
-            // A failed action already explained itself; keep that text on screen.
             if (succeeded == false) continue;
 
             AfterRobotAction();
@@ -108,6 +107,18 @@ public sealed class Application
         game.RenderInformation();
     }
 
+    private bool Clean()
+    {
+        var errors = game.Clean();
+
+        if (errors != null)
+        {
+            Console.Error.WriteLine(((ErrorEvent)errors).Message);
+            return false;
+        }
+        return true;
+    }
+    
     private void Save(string[] parts)
     {
         if (parts.Length != 2)
@@ -136,7 +147,7 @@ public sealed class Application
 
         game = loaded;
         if (!Console.IsOutputRedirected) Console.Clear();
-        game.RenderInformation();
+        PrintGameInfo();
     }
 
     private bool? Move(string[] parts)
@@ -147,16 +158,28 @@ public sealed class Application
             return false;
         }
 
-        return game!.MoveRobot(direction);
+        var error = game!.MoveRobot(direction);
+        if (error is not null)
+        {
+            Console.Error.WriteLine(((ErrorEvent)error).Message);
+            return false;
+        }
+        
+        return true;
     }
 
     private void AfterRobotAction()
     {
         if (!Console.IsOutputRedirected) Console.Clear();
         if (game!.UpdateGameState() == GameState.InProcess && !game.IsRobotTurn())
-            game.EnemiesTurn();
-
-        game.RenderInformation();
+        {
+            var enemiesMoves = game.EnemiesTurn();
+            foreach (var enemiesMove in enemiesMoves)
+            {
+                PrintEnemies(enemiesMove);
+            }
+        }
+        PrintGameInfo();
 
         var state = game.UpdateGameState();
         if (state == GameState.InProcess) return;
@@ -165,5 +188,41 @@ public sealed class Application
             ? "All the dust is gone. You won!"
             : "The battery is dead and dust is left. You lost.");
         game = null;
+    }
+
+    private void PrintGameInfo()
+    {
+        var gameInfo = game.RenderInformation();
+        
+        Console.Write(MapText.Render(gameInfo.map));
+        Console.WriteLine(MapText.Legend);
+        Console.WriteLine();
+        Console.WriteLine($"Turn: {gameInfo.Turn}   " +
+                          $"Battery: {gameInfo.Battery}/{gameInfo.MaxBattery}   " +
+                          $"AP: {gameInfo.AP}/{gameInfo.APMax}   " +
+                          $"Dust left:{gameInfo.Dust}   " +
+                          $"Seed: {gameInfo.Seed}");
+    }
+    
+    private void PrintEnemies(GameEvent gameEvent)
+    {
+        switch (gameEvent)
+        {
+            case CatTurnEvent cat:
+                Console.WriteLine(
+                    $"Cat moved to ({cat.Pos.X}, {cat.Pos.Y}) and {(cat.leftDust ? "" : "not ")}left dust.");
+                break;
+
+            case DogTurnEvent dog:
+                Console.WriteLine($"Dog moved to ({dog.Pos.X}, {dog.Pos.Y}).");
+                if (dog.Bite)
+                    Console.WriteLine($"Dog bit the robot, battery is now {dog.Battery}.");
+                break;
+
+            case ErrorEvent error:
+                if (!string.IsNullOrEmpty(error.Message))
+                    Console.Error.WriteLine(error.Message);
+                break;
+        }
     }
 }

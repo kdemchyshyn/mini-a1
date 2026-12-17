@@ -15,46 +15,42 @@ public sealed class Robot : IMovable
         Battery = maxBattery;
     }
 
-    public bool Move(Map map, Position position)
+    public GameEvent? Move(Map map, Position position)
     {
         if (!map.IsWalkable(position))
         {
-            Console.Error.WriteLine($"Tile {position} is not walkable.");
-            return false;
+            return new ErrorEvent($"Tile {position} is not walkable.");
         }
 
         if (map.Pets.Any(pet => pet.Position == position))
         {
-            Console.Error.WriteLine($"Tile {position} is occupied by a pet.");
-            return false;
+            return new ErrorEvent($"Tile {position} is occupied by a pet.");
         }
 
         if (!map.MoveRobot(position))
         {
-            Console.Error.WriteLine($"Cannot move robot from {Pos} to {position}.");
-            return false;
+            return new ErrorEvent($"Cannot move robot from {Pos} to {position}.");
         }
             
         Pos = position;
         DecrementBattery(1);
-        return true;
+        return null;
     }
 
-    public bool Clean(Map map)
+    public GameEvent? Clean(Map map)
     {
         if (!map.ModifyDust(Pos, add: false))
         {
-            Console.WriteLine("No dust on this tile");
-            return false;
+            return new ErrorEvent($"No dust on this tile!");
         }
 
         DecrementBattery(1);
-        return true;
+        return null;
     }
 
     public void FinishTurn(Map map)
     {
-        if (map[Pos] != Tile.Charger) return;
+        if (map[Pos] != Tile.Charger) return ;
         Charging();
     }
 

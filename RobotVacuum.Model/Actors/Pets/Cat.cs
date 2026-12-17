@@ -2,6 +2,8 @@ using RobotVacuumMapStarter;
 
 namespace RobotVacuum.Model;
 
+public sealed record CatTurnEvent(PetKind Kind, Position Pos, bool leftDust) : GameEvent;
+
 public sealed class Cat : IPet
 {
     private Random random;
@@ -16,32 +18,37 @@ public sealed class Cat : IPet
         Pos = pos;
     }
 
-    public bool MakeTurn(Robot robot, Map map)
+    public GameEvent MakeTurn(Robot robot, Map map)
     {
         var available = Pos.Neighbours()
             .Where(map.IsWalkable)
             .Where(p => p != robot.Pos && map.Pets.All(pet => pet.Position != p))
             .ToArray();
         
-        if (available.Length == 0) return false;
+        if (available.Length == 0) return new ErrorEvent("");;
+        
+        var leftDust = LeaveDust(map) && map.ModifyDust(Pos, add: true);
 
-        return Move(map, available[random.Next(available.Length)]);
+        var moveEvent = Move(map, available[random.Next(available.Length)]);
+        if (moveEvent != null)
+        {
+            return moveEvent;
+        }
+        
+        return new CatTurnEvent(Kind, Pos, leftDust);
     }
 
-    public bool Move(Map map, Position position)
+    public GameEvent? Move(Map map, Position position)
     {
         var from = Pos;
-        var leftDust = LeaveDust(map) && map.ModifyDust(from, add: true);
 
         if (!map.ChangePetPosition(from, position))
         {
-            Console.Error.WriteLine($"Cannot move cat from {from} to {position}.");
-            return false;
+            return new ErrorEvent($"Cannot move cat from {from} to {position}.");
         }
             
         Pos = position;
-        Console.WriteLine($"Cat moved to ({position.X}, {position.Y}) and {(leftDust ? "" : "not ")}left dust.");
-        return true;
+        return null;
     }
 
     private bool LeaveDust(Map map) => random.NextDouble() < DustChance;

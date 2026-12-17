@@ -5,5 +5,5 @@ namespace RobotVacuum.Model;
 public interface IPet : IMovable
 {
     PetKind Kind { get; }
-    bool MakeTurn(Robot robot, Map map);
+    GameEvent MakeTurn(Robot robot, Map map);
 }

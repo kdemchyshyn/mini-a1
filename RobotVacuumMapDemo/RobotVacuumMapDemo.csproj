@@ -3,6 +3,6 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../RobotVacuumMapStarter/RobotVacuumMapStarter.csproj" />
+    <ProjectReference Include="..\RobotVacuum.Model\RobotVacuum.Model.csproj" />
   </ItemGroup>
 </Project>

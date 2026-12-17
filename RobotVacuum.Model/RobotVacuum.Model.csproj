@@ -5,8 +5,4 @@
         <InternalsVisibleTo Include="RobotVacuum.Tests" />
     </ItemGroup>
 
-    <ItemGroup>
-        <ProjectReference Include="../RobotVacuumMapStarter/RobotVacuumMapStarter.csproj" />
-    </ItemGroup>
-
 </Project>

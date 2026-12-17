@@ -1,5 +1,4 @@
 <Solution>
-  <Project Path="RobotVacuumMapStarter/RobotVacuumMapStarter.csproj" />
   <Project Path="RobotVacuum.App/RobotVacuum.App.csproj" />
   <Project Path="RobotVacuum.Model/RobotVacuum.Model.csproj" />
   <Project Path="RobotVacuumMapDemo/RobotVacuumMapDemo.csproj" />

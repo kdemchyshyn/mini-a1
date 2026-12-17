@@ -2,6 +2,8 @@ using RobotVacuumMapStarter;
 
 namespace RobotVacuum.Model;
 
+public sealed record DogTurnEvent(PetKind Kind, Position Pos, bool Bite, int Battery) : GameEvent;
+
 public sealed class Dog : IPet
 {
     private const int BiteDamage = 3;
@@ -11,37 +13,39 @@ public sealed class Dog : IPet
 
     public Dog(Position pos) => Pos = pos;
 
-    public bool MakeTurn(Robot robot, Map map)
+    public GameEvent MakeTurn(Robot robot, Map map)
     {
         var step = StepTowards(robot.Pos);
         var blocked = !map.IsWalkable(step) || step == robot.Pos ||
                       map.Pets.Any(pet => pet.Position == step);
 
-        if (step != Pos && !blocked && !Move(map, step))
-            return false;
+        if (step != Pos && !blocked && Move(map, step) != null)
+            return new ErrorEvent("");
 
+        bool bite = false;
         if (Pos.Neighbours().Contains(robot.Pos))
-            BiteRobot(robot);
-        return true;
+        {
+            BiteRobot(robot); 
+            bite = true;
+        }
+        
+        return new DogTurnEvent(Kind, Pos, bite, (bite ? robot.Battery : 0));
     }
 
-    public bool Move(Map map, Position position)
+    public GameEvent? Move(Map map, Position position)
     {
         if (!map.ChangePetPosition(Pos, position))
         {
-            Console.Error.WriteLine($"Cannot move dog from {Pos} to {position}.");
-            return false;
+            return new ErrorEvent($"Cannot move dog from {Pos} to {position}.");
         }
         
         Pos = position;
-        Console.WriteLine($"Dog moved to ({position.X}, {position.Y}).");
-        return true;
+        return null;
     }
 
     private void BiteRobot(Robot robot)
     {
         robot.ReceiveDamage(BiteDamage);
-        Console.WriteLine($"Dog bit the robot, battery is now {robot.Battery}.");
     }
 
     private Position StepTowards(Position target)

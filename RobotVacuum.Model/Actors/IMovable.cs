@@ -5,5 +5,5 @@ namespace RobotVacuum.Model;
 public interface IMovable
 {
     Position Pos { get; }
-    bool Move(Map map, Position position);
+    GameEvent? Move(Map map, Position position);
 }

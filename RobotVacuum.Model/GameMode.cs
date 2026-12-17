@@ -4,6 +4,14 @@ namespace RobotVacuum.Model;
 
 public enum GameState { InProcess, Victory, Defeat }
 
+public sealed record GameInfo(
+    int Turn, 
+    int Battery, int MaxBattery, 
+    int AP, int APMax, 
+    int Dust, 
+    int Seed, 
+    Map map);
+
 public sealed class GameMode
 {
     private GameState state;
@@ -39,7 +47,7 @@ public sealed class GameMode
         robot.ReceiveDamage(maxBattery - battery);
     }
 
-    public bool MoveRobot(Direction direction)
+    public GameEvent? MoveRobot(Direction direction)
     {
         var target = robot.Pos with
         {
@@ -47,20 +55,22 @@ public sealed class GameMode
             Y = robot.Pos.Y + (direction.Axis == 1 ? direction.Step : 0),
         };
 
-        if (!robot.Move(map, target)) return false;
+        var error = robot.Move(map, target);
+        if (error != null) return error;
 
         apCnt.Decrement();
         UpdateGameState();
-        return true;
+        return null;
     }
 
-    public bool Clean()
+    public GameEvent? Clean()
     {
-        if (!robot.Clean(map)) return false;
+        var error =  robot.Clean(map);
+        if (error != null) return error;
 
         apCnt.Decrement();
         UpdateGameState();
-        return true;
+        return null;
     }
 
     public bool Wait()
@@ -72,30 +82,34 @@ public sealed class GameMode
 
     public bool IsRobotTurn() => apCnt.Value > 0;
 
-    public void EnemiesTurn()
+    public IReadOnlyList<GameEvent> EnemiesTurn()
     {
+        var enemiesEvents = new List<GameEvent>();
+        
         foreach (var pet in pets)
         {
-            pet.MakeTurn(robot, map);
+            enemiesEvents.Add(pet.MakeTurn(robot, map));
             UpdateGameState();
+            
+            if (state != GameState.InProcess) return enemiesEvents;
         }
 
         robot.FinishTurn(map);
         UpdateGameState();
         apCnt.Reset();
         turnCnt.Increment();
+        return enemiesEvents;
     }
 
-    public void RenderInformation()
+    public GameInfo RenderInformation()
     {
-        Console.Write(MapText.Render(map));
-        Console.WriteLine(MapText.Legend);
-        Console.WriteLine();
-        Console.WriteLine($"Turn: {turnCnt.Value}   " +
-                          $"Battery: {robot.Battery}/{robot.MaxBattery}   " +
-                          $"AP: {apCnt.Value}/{apCnt.MaxValue}   " +
-                          $"Dust left:{map.Dust.Count}   " +
-                          $"Seed: {map.Seed}");
+        return new GameInfo(
+            turnCnt.Value, 
+            robot.Battery, robot.MaxBattery, 
+            apCnt.Value, apCnt.MaxValue, 
+            map.Dust.Count, 
+            (int)map.Seed, 
+            map);
     }
 
     public GameState UpdateGameState()
